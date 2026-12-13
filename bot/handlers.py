@@ -25,15 +25,15 @@ DB_KEY = "db"
 _LOCAL_MESSAGE_COUNTS: dict[int, int] = {}
 
 BOT_COMMANDS = (
-    ("start", "Show the main menu"),
-    ("help", "Show help"),
-    ("about", "Show bot information"),
-    ("ping", "Check bot status"),
+    ("start", "Открыть главное меню"),
+    ("help", "Помощь"),
+    ("about", "Информация о боте"),
+    ("ping", "Проверить работу бота"),
 )
 
-MENU_HELP = "Help"
-MENU_ABOUT = "About"
-MENU_PING = "Ping"
+MENU_HELP = "Помощь"
+MENU_ABOUT = "О боте"
+MENU_PING = "Проверка"
 
 HELP_TEXT = """Available commands:
 /start - Start the bot
@@ -54,7 +54,7 @@ def _main_menu_keyboard() -> ReplyKeyboardMarkup:
         rows,
         resize_keyboard=True,
         is_persistent=True,
-        input_field_placeholder="Choose a menu item",
+        input_field_placeholder="Выберете пунк меню",
     )
 
 
@@ -95,7 +95,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if pool is not None:
         is_new = await db.upsert_user(pool, user.id, user.username, user.first_name)
 
-    name = user.first_name if user.first_name else "friend"
+    name = user.first_name if user.first_name else "Друг"
     greeting = "Welcome" if is_new else "Welcome back"
     await message.reply_text(
         f"{greeting}, {name}! The bot is running.\n\n"
@@ -138,7 +138,7 @@ async def ping(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         return
 
     del context
-    await message.reply_text("pong")
+    await message.reply_text("Бот работает!")
 
 
 async def menu_button(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
