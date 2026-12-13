@@ -83,6 +83,34 @@ def _dynamic_commands_keyboard() -> InlineKeyboardMarkup | None:
 
 
 
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    message = update.effective_message
+    user = update.effective_user
+    if message is None or user is None:
+        return
+
+    # Сохраняем пользователя в базе данных PostgreSQL
+    pool = context.bot_data.get(DB_KEY)
+    is_new = True
+    if pool is not None:
+        is_new = await db.upsert_user(pool, user.id, user.username, user.first_name)
+
+    name = user.first_name if user.first_name else "Друг"
+    greeting = "Добро пожаловать" if is_new else "С возвращением"
+
+    await message.reply_text(
+        f"{greeting}, {name}! Бот успешно запущен.\n\n"
+        "Выберите пункт меню ниже или введите /help для просмотра команд.",
+        reply_markup=_main_menu_keyboard(),
+    )
+
+    dynamic_keyboard = _dynamic_commands_keyboard()
+    if dynamic_keyboard is not None:
+        await message.reply_text(
+            "Выберите команду:",
+            reply_markup=dynamic_keyboard
+        )
+
 
 
 async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
