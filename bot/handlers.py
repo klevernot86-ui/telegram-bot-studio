@@ -35,7 +35,7 @@ MENU_HELP = "Помощь"
 MENU_ABOUT = "О боте"
 MENU_PING = "Проверка"
 
-HELP_TEXT = """Available commands:
+HELP_TEXT = """Доступные команды:
 /start - Запустить бота
 /help - Помощь
 /about - Информация о боте
