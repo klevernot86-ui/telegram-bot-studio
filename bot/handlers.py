@@ -63,7 +63,7 @@ def _dynamic_commands_text() -> str:
     if not items:
         return ""
     lines = [f"/{name} - {description}" for name, description in items]
-    return "\n\nAvailable menu commands:\n" + "\n".join(lines)
+    return "\n\nДоступные команды меню:\n" + "\n".join(lines)
 
 
 def _dynamic_commands_keyboard() -> InlineKeyboardMarkup | None:
