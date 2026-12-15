@@ -122,7 +122,7 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
     await message.reply_text(
         HELP_TEXT
         + _dynamic_commands_text()
-        + "\n\nSend a normal text message and the bot will echo it back.",
+        + "\n\nОтправьте сообщение, и бот повторит его.",
         reply_markup=_dynamic_commands_keyboard(),
     )
 
@@ -134,7 +134,7 @@ async def about(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         return
 
     await message.reply_text(
-        "This bot is built with python-telegram-bot and is ready to deploy on Railway."
+        "ROMA SELLER — бот для обучения продажам на Авито."
     )
 
 
