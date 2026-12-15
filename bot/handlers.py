@@ -44,8 +44,13 @@ HELP_TEXT = """Доступные команды:
 DYNAMIC_CALLBACK_PREFIX = "command:"
 
 
+
 def _main_menu_keyboard() -> ReplyKeyboardMarkup:
-    rows: list[list[str]] = [[MENU_HELP, MENU_ABOUT], [MENU_PING]]
+    rows: list[list[str]] = [
+        [MENU_HELP, MENU_ABOUT],
+        [MENU_PING],
+        ["Обсудить с Ромой"],
+    ]
     custom_rows: dict[int, list[str]] = {}
     for button in commands.reply_menu_buttons():
         custom_rows.setdefault(button["row_index"], []).append(button["label"])
@@ -54,8 +59,9 @@ def _main_menu_keyboard() -> ReplyKeyboardMarkup:
         rows,
         resize_keyboard=True,
         is_persistent=True,
-        input_field_placeholder="Выберете пунк меню",
+        input_field_placeholder="Выберите пункт меню",
     )
+
 
 
 def _dynamic_commands_text() -> str:
@@ -147,6 +153,7 @@ async def ping(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await message.reply_text("Бот работает!")
 
 
+
 async def menu_button(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     message = update.effective_message
     if message is None or not message.text:
@@ -159,6 +166,12 @@ async def menu_button(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
         await about(update, context)
     elif text == MENU_PING:
         await ping(update, context)
+    elif text == "Обсудить с Ромой":
+        await message.reply_text(
+            "Чтобы обсудить обучение и подобрать тариф, напишите мне лично:\n"
+            "https://t.me/Rom4ic97"
+        )
+
 
 
 async def echo_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
