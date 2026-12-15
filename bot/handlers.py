@@ -186,7 +186,7 @@ async def echo_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
         return
 
     count = _LOCAL_MESSAGE_COUNTS[user.id] = _LOCAL_MESSAGE_COUNTS.get(user.id, 0) + 1
-    await message.reply_text(f"You sent (#{count}):\n{message.text}")
+    await message.reply_text(f"Вы отправили (№{count}):\n{message.text}")
 
 
 def _parse_command_name(text: str) -> str:
@@ -215,7 +215,7 @@ async def dynamic_command_dispatcher(
         await commands.send(message, command)
         return
 
-    await message.reply_text("Unknown command. Type /help for assistance.")
+    await message.reply_text("Неизвестная команда. Введите /help для помощи.")
 
 
 async def dynamic_command_button(
