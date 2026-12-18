@@ -92,23 +92,28 @@ TARIFFS = {
 }
 
 
-def _main_menu_keyboard() -> ReplyKeyboardMarkup:
-    rows: list[list[str]] = [
-        [MENU_TARIFFS],
-        [MENU_HELP, MENU_ABOUT],
-        [MENU_PING],
-        [MENU_CONTACT],
+def _main_menu_keyboard() -> InlineKeyboardMarkup:
+    rows: list[list[InlineKeyboardButton]] = [
+        [InlineKeyboardButton("Посмотреть тарифы", callback_data="menu:tariffs")],
+        [
+            InlineKeyboardButton("Помощь", callback_data="menu:help"),
+            InlineKeyboardButton("О боте", callback_data="menu:about"),
+        ],
+        [InlineKeyboardButton("Проверка", callback_data="menu:ping")],
+        [InlineKeyboardButton("Обсудить с Ромой", url=CONTACT_URL)],
     ]
-    custom_rows: dict[int, list[str]] = {}
+
+    custom_rows: dict[int, list[InlineKeyboardButton]] = {}
     for button in commands.reply_menu_buttons():
-        custom_rows.setdefault(button["row_index"], []).append(button["label"])
+        custom_rows.setdefault(button["row_index"], []).append(
+            InlineKeyboardButton(
+                button["label"],
+                callback_data=f"{DYNAMIC_CALLBACK_PREFIX}{button['command_name']}",
+            )
+        )
+
     rows.extend(custom_rows[index] for index in sorted(custom_rows))
-    return ReplyKeyboardMarkup(
-        rows,
-        resize_keyboard=True,
-        is_persistent=True,
-        input_field_placeholder="Выберите пункт меню",
-    )
+    return InlineKeyboardMarkup(rows)
 
 
 def _dynamic_commands_text() -> str:
