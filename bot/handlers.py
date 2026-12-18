@@ -22,10 +22,7 @@ from bot import commands, db
 
 
 logger = logging.getLogger(__name__)
-
-# Keys used to read shared connections from Application.bot_data.
 DB_KEY = "db"
-# Message counts are intentionally process-local and reset after a redeploy.
 _LOCAL_MESSAGE_COUNTS: dict[int, int] = {}
 
 BOT_COMMANDS = (
@@ -40,7 +37,6 @@ MENU_ABOUT = "О боте"
 MENU_PING = "Проверка"
 MENU_TARIFFS = "Посмотреть тарифы"
 MENU_CONTACT = "Обсудить с Ромой"
-
 HELP_TEXT = """Доступные команды:
 /start - Запустить бота
 /help - Помощь
@@ -48,7 +44,6 @@ HELP_TEXT = """Доступные команды:
 /ping - Проверить работу бота"""
 DYNAMIC_CALLBACK_PREFIX = "command:"
 TARIFF_CALLBACK_PREFIX = "tariff:"
-
 CONTACT_URL = "https://t.me/Rom4ic97"
 
 TARIFFS = {
@@ -93,27 +88,17 @@ TARIFFS = {
 
 
 def _main_menu_keyboard() -> InlineKeyboardMarkup:
-    rows: list[list[InlineKeyboardButton]] = [
-        [InlineKeyboardButton("Посмотреть тарифы", callback_data="menu:tariffs")],
+    return InlineKeyboardMarkup(
         [
-            InlineKeyboardButton("Помощь", callback_data="menu:help"),
-            InlineKeyboardButton("О боте", callback_data="menu:about"),
-        ],
-        [InlineKeyboardButton("Проверка", callback_data="menu:ping")],
-        [InlineKeyboardButton("Обсудить с Ромой", url=CONTACT_URL)],
-    ]
-
-    custom_rows: dict[int, list[InlineKeyboardButton]] = {}
-    for button in commands.reply_menu_buttons():
-        custom_rows.setdefault(button["row_index"], []).append(
-            InlineKeyboardButton(
-                button["label"],
-                callback_data=f"{DYNAMIC_CALLBACK_PREFIX}{button['command_name']}",
-            )
-        )
-
-    rows.extend(custom_rows[index] for index in sorted(custom_rows))
-    return InlineKeyboardMarkup(rows)
+            [InlineKeyboardButton(MENU_TARIFFS, callback_data="menu:tariffs")],
+            [
+                InlineKeyboardButton(MENU_HELP, callback_data="menu:help"),
+                InlineKeyboardButton(MENU_ABOUT, callback_data="menu:about"),
+            ],
+            [InlineKeyboardButton(MENU_PING, callback_data="menu:ping")],
+            [InlineKeyboardButton(MENU_CONTACT, url=CONTACT_URL)],
+        ]
+    )
 
 
 def _dynamic_commands_text() -> str:
@@ -145,6 +130,7 @@ def _tariffs_keyboard() -> InlineKeyboardMarkup:
         for code in ("START", "PRO", "VIP")
     ]
     rows.append([InlineKeyboardButton("Обсудить с Ромой", url=CONTACT_URL)])
+    rows.append([InlineKeyboardButton("В главное меню", callback_data="main_menu")])
     return InlineKeyboardMarkup(rows)
 
 
@@ -164,7 +150,6 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if message is None or user is None:
         return
 
-    # Сохраняем пользователя в базе данных PostgreSQL.
     pool = context.bot_data.get(DB_KEY)
     is_new = True
     if pool is not None:
@@ -172,7 +157,6 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
     name = user.first_name if user.first_name else "Друг"
     greeting = "Добро пожаловать" if is_new else "С возвращением"
-
     await message.reply_text(
         f"{greeting}, {name}! Добро пожаловать в ROMA SELLER.\n\n"
         "Здесь ты можешь ознакомиться с тарифами обучения, задать вопросы "
@@ -181,7 +165,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     )
     dynamic_keyboard = _dynamic_commands_keyboard()
     if dynamic_keyboard is not None:
-        await message.reply_text("Выберите команду:", reply_markup=dynamic_keyboard)
+        await message.reply_text("Дополнительные команды:", reply_markup=dynamic_keyboard)
 
 
 async def show_tariffs(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -204,7 +188,6 @@ async def tariff_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
     query = update.callback_query
     if query is None or query.data is None:
         return
-
     await query.answer()
     if query.message is None:
         return
@@ -215,14 +198,12 @@ async def tariff_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
             reply_markup=_tariffs_keyboard(),
         )
         return
-
     if query.data == "main_menu":
         await query.message.reply_text(
-            "Возвращаемся в главное меню. Выбери нужный пункт:",
+            "Главное меню ROMA SELLER. Выбери нужный пункт:",
             reply_markup=_main_menu_keyboard(),
         )
         return
-
     if query.data.startswith(TARIFF_CALLBACK_PREFIX):
         code = query.data.removeprefix(TARIFF_CALLBACK_PREFIX)
         tariff = TARIFFS.get(code)
@@ -235,15 +216,39 @@ async def tariff_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         )
 
 
+async def main_menu_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    del context
+    query = update.callback_query
+    if query is None or query.data is None:
+        return
+    await query.answer()
+    if query.message is None:
+        return
+
+    action = query.data.removeprefix("menu:")
+    if action == "tariffs":
+        await show_tariffs(update, context=None)
+    elif action == "help":
+        await query.message.reply_text(
+            HELP_TEXT + _dynamic_commands_text() + "\n\nОтправьте сообщение, и бот повторит его.",
+            reply_markup=_dynamic_commands_keyboard(),
+        )
+    elif action == "about":
+        await query.message.reply_text(
+            "ROMA SELLER — обучение товарному бизнесу и продажам на Авито.\n\n"
+            "В боте можно посмотреть тарифы и связаться с Ромой для обсуждения обучения."
+        )
+    elif action == "ping":
+        await query.message.reply_text("Бот работает!")
+
+
 async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     del context
     message = update.effective_message
     if message is None:
         return
     await message.reply_text(
-        HELP_TEXT
-        + _dynamic_commands_text()
-        + "\n\nОтправьте сообщение, и бот повторит его.",
+        HELP_TEXT + _dynamic_commands_text() + "\n\nОтправьте сообщение, и бот повторит его.",
         reply_markup=_dynamic_commands_keyboard(),
     )
 
@@ -268,37 +273,33 @@ async def ping(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
 
 async def menu_button(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    query = update.callback_query
-    if query is None:
+    """Keep support for the legacy reply-keyboard menu text."""
+    message = update.effective_message
+    if message is None or not message.text:
         return
-
-    await query.answer()
-    data = query.data or ""
-
-    if data == "menu:tariffs":
-        await query.message.reply_text("Выбери тариф:")
+    text = message.text.strip()
+    if text == MENU_HELP:
+        await help_command(update, context)
+    elif text == MENU_ABOUT:
+        await about(update, context)
+    elif text == MENU_PING:
+        await ping(update, context)
+    elif text == MENU_TARIFFS:
         await show_tariffs(update, context)
-
-    elif data == "menu:help":
-        await query.message.reply_text(HELP_TEXT)
-
-    elif data == "menu:about":
-        await query.message.reply_text(
-            "ROMA SELLER — обучение товарному бизнесу и продажам на Авито."
+    elif text == MENU_CONTACT:
+        await message.reply_text(
+            "Чтобы обсудить обучение и подобрать тариф, напишите мне лично:",
+            reply_markup=InlineKeyboardMarkup(
+                [[InlineKeyboardButton("Открыть чат с Ромой", url=CONTACT_URL)]]
+            ),
         )
 
-    elif data == "menu:ping":
-        await query.message.reply_text("Бот работает!")
-
-    elif data.startswith(DYNAMIC_CALLBACK_PREFIX):
-        await dynamic_command_callback(update, context)
 
 async def echo_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     message = update.effective_message
     user = update.effective_user
     if message is None or not message.text or user is None:
         return
-
     target = commands.button_target(message.text.strip())
     if target is not None:
         if target == "help":
@@ -316,7 +317,6 @@ async def echo_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
             else:
                 await commands.send(message, command)
         return
-
     count = _LOCAL_MESSAGE_COUNTS[user.id] = _LOCAL_MESSAGE_COUNTS.get(user.id, 0) + 1
     await message.reply_text(f"Вы отправили (№{count}):\n{message.text}")
 
@@ -352,13 +352,11 @@ async def dynamic_command_button(
     query = update.callback_query
     if query is None or query.data is None:
         return
-
     name = query.data.removeprefix(DYNAMIC_CALLBACK_PREFIX)
     command = commands.lookup(name)
     if command is None:
-        await query.answer("This command is no longer available.", show_alert=True)
+        await query.answer("Эта команда больше недоступна.", show_alert=True)
         return
-
     await query.answer()
     if query.message is not None:
         await commands.send(query.message, command)
@@ -366,11 +364,9 @@ async def dynamic_command_button(
 
 async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
     error = context.error
-    # Transient Telegram errors are self-healing; log them as warnings.
     if isinstance(error, (Conflict, NetworkError, TimedOut)):
         logger.warning("Transient Telegram error: %s", error)
         return
-
     logger.exception("Error while processing update: %s", update, exc_info=error)
     if isinstance(update, Update) and update.effective_message:
         await update.effective_message.reply_text(
@@ -390,7 +386,16 @@ def register_handlers(application: Application) -> None:
     application.add_handler(CommandHandler("about", about))
     application.add_handler(CommandHandler("ping", ping))
     application.add_handler(
-        CallbackQueryHandler(tariff_callback, pattern=r"^(tariffs|main_menu|tariff:(START|PRO|VIP))$")
+        CallbackQueryHandler(
+            main_menu_callback,
+            pattern=r"^menu:(tariffs|help|about|ping)$",
+        )
+    )
+    application.add_handler(
+        CallbackQueryHandler(
+            tariff_callback,
+            pattern=r"^(tariffs|main_menu|tariff:(START|PRO|VIP))$",
+        )
     )
     application.add_handler(
         CallbackQueryHandler(
@@ -398,7 +403,6 @@ def register_handlers(application: Application) -> None:
             pattern=f"^{DYNAMIC_CALLBACK_PREFIX}[a-z0-9_]{{1,32}}$",
         )
     )
-    # Any other /command is resolved dynamically from the panel-managed registry.
     application.add_handler(MessageHandler(filters.COMMAND, dynamic_command_dispatcher))
     menu_buttons_pattern = "|".join(
         [MENU_HELP, MENU_ABOUT, MENU_PING, MENU_TARIFFS, MENU_CONTACT]
