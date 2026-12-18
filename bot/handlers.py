@@ -227,7 +227,14 @@ async def main_menu_callback(update: Update, context: ContextTypes.DEFAULT_TYPE)
 
     action = query.data.removeprefix("menu:")
     if action == "tariffs":
-        await show_tariffs(update, context=None)
+        await query.edit_message_text(
+            "ТАРИФЫ ROMA SELLER\n\n"
+            "Выбери подходящий тариф, чтобы посмотреть подробное описание.\n\n"
+            "START — 2 490 ₽/мес.\n"
+            "PRO — 4 990 ₽/мес.\n"
+            "VIP — 9 990 ₽/мес.",
+            reply_markup=_tariffs_keyboard(),
+        )
     elif action == "help":
         await query.message.reply_text(
             HELP_TEXT + _dynamic_commands_text() + "\n\nОтправьте сообщение, и бот повторит его.",
