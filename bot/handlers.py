@@ -268,27 +268,30 @@ async def ping(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
 
 async def menu_button(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    message = update.effective_message
-    if message is None or not message.text:
+    query = update.callback_query
+    if query is None:
         return
 
-    text = message.text.strip()
-    if text == MENU_HELP:
-        await help_command(update, context)
-    elif text == MENU_ABOUT:
-        await about(update, context)
-    elif text == MENU_PING:
-        await ping(update, context)
-    elif text == MENU_TARIFFS:
+    await query.answer()
+    data = query.data or ""
+
+    if data == "menu:tariffs":
+        await query.message.reply_text("Выбери тариф:")
         await show_tariffs(update, context)
-    elif text == MENU_CONTACT:
-        await message.reply_text(
-            "Чтобы обсудить обучение и подобрать тариф, напишите мне лично:",
-            reply_markup=InlineKeyboardMarkup(
-                [[InlineKeyboardButton("Открыть чат с Ромой", url=CONTACT_URL)]]
-            ),
+
+    elif data == "menu:help":
+        await query.message.reply_text(HELP_TEXT)
+
+    elif data == "menu:about":
+        await query.message.reply_text(
+            "ROMA SELLER — обучение товарному бизнесу и продажам на Авито."
         )
 
+    elif data == "menu:ping":
+        await query.message.reply_text("Бот работает!")
+
+    elif data.startswith(DYNAMIC_CALLBACK_PREFIX):
+        await dynamic_command_callback(update, context)
 
 async def echo_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     message = update.effective_message
